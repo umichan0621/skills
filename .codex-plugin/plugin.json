@@ -1,0 +1,22 @@
+{
+  "name": "umichan-skills",
+  "version": "1.0.0",
+  "description": "Personal skill collection for coding agents.",
+  "author": {
+    "name": "umichan0621",
+    "url": "https://github.com/umichan0621"
+  },
+  "homepage": "https://github.com/umichan0621/skills",
+  "repository": "https://github.com/umichan0621/skills",
+  "license": "Apache-2.0",
+  "keywords": ["skills", "coding-agents", "productivity"],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "umichan-skills",
+    "shortDescription": "Personal skill collection for coding agents",
+    "developerName": "umichan0621",
+    "category": "Productivity",
+    "capabilities": ["Instructions"],
+    "websiteURL": "https://github.com/umichan0621/skills"
+  }
+}

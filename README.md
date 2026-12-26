@@ -1,7 +1,7 @@
 # Skills for coding agents
 
 Personal skill collection, one universal `skills/` directory consumed by any
-harness: Claude Code, OpenCode, or any skill-capable agent.
+harness: Claude Code, Codex, OpenCode, or any skill-capable agent.
 
 ## Claude Code
 
@@ -15,6 +15,16 @@ harness: Claude Code, OpenCode, or any skill-capable agent.
 
 Claude Code discovers `skills/*/SKILL.md` natively from the plugin root
 (`.claude-plugin/` holds the manifests).
+
+## Codex
+
+```sh
+codex plugin marketplace add umichan0621/skills
+codex plugin add umichan-skills@umichan0621
+```
+
+Codex reads `.agents/plugins/marketplace.json` and `.codex-plugin/plugin.json`,
+which point at the same `./skills/` directory.
 
 ## OpenCode
 

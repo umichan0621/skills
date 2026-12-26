@@ -12,6 +12,25 @@ if (pluginManifest.name !== "umichan-skills" || !pluginManifest.version || !plug
 const marketplace = JSON.parse(fs.readFileSync(".claude-plugin/marketplace.json", "utf8"));
 if (marketplace.plugins?.[0]?.name !== "umichan-skills" || !marketplace.description)
   throw new Error("FAIL: incomplete .claude-plugin/marketplace.json (need plugin entry, description)");
+const codexManifest = JSON.parse(fs.readFileSync(".codex-plugin/plugin.json", "utf8"));
+if (
+  codexManifest.name !== "umichan-skills" ||
+  !codexManifest.version ||
+  !codexManifest.author ||
+  codexManifest.skills !== "./skills/" ||
+  !fs.existsSync(codexManifest.skills)
+)
+  throw new Error("FAIL: incomplete .codex-plugin/plugin.json (need name, version, author, valid skills path)");
+const codexMarketplace = JSON.parse(fs.readFileSync(".agents/plugins/marketplace.json", "utf8"));
+const codexEntry = codexMarketplace.plugins?.[0];
+if (
+  !codexMarketplace.name ||
+  codexEntry?.name !== "umichan-skills" ||
+  !codexEntry?.source?.source ||
+  (codexEntry.source.source === "url" && !codexEntry.source.url) ||
+  !codexEntry?.policy?.installation
+)
+  throw new Error("FAIL: incomplete .agents/plugins/marketplace.json (need name, plugin entry, source, policy)");
 const setup = def.setup ?? def;
 
 const added = [];
