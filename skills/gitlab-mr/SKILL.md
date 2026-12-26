@@ -32,15 +32,26 @@ The API needs a Personal Access Token; git HTTP credentials (username/password) 
 
 ### 2. Verify Token
 
+Resolve the API base URL from the destination remote first, then probe.
+
 ```bash
+git remote get-url origin
 TOKEN=$(cat ~/.gitlab_token 2>/dev/null || echo "$GITLAB_TOKEN")
-# resolve <host> first: git remote get-url origin
 curl -s -o /dev/null -w "%{http_code}" --max-time 10 \
-  -H "PRIVATE-TOKEN: $TOKEN" http://<host>/api/v4/user
+  -H "PRIVATE-TOKEN: $TOKEN" <base>/api/v4/user
 ```
+
+Resolve `<base>` (`scheme://host[:port]`) from the remote:
+
+- For `http://`, use HTTP on the same host and port without probing HTTPS or asking for protocol confirmation. HTTP transmits tokens in cleartext.
+- For `https://`, use HTTPS. If HTTPS fails, ask before switching to HTTP, including when a redirect suggests a downgrade.
+- For SSH or SCP-style remotes (`git@host:group/project.git`), use the instance's configured web/API URL if known. Otherwise try HTTPS on the web host. Ask for the base URL if it remains unclear. Never assume the SSH port is the web port or fall back to HTTP without approval.
+
+Read the status code:
 
 - `200` → token works, continue with the API workflow below
 - `401` → token exists but is invalid/expired
+- `3xx` → the base URL is wrong; do not follow the redirect — a token must never cross a redirect. Re-resolve the base URL and ask the user if it remains unclear.
 - token empty/unset → no token configured
 
 On `401` or empty, **explicitly tell the user which case it is** and give the One-time Setup steps above, then take the fallback path (see step 7). Do not silently continue and never flatten the description.
@@ -71,10 +82,10 @@ git push -u origin <source>
 ### 5. Resolve Host and Project
 
 ```bash
-git remote get-url origin     # http(s)://<host>/<group>/<project>(.git)
+git remote get-url origin     # http(s)://<host>[:port]/<group>/<project>(.git) or git@<host>:<group>/<project>(.git)
 ```
 
-Strip the scheme and `.git` suffix, keep `<host>` and the path `<group>/<project>`. URL-encode the project path (only `/` → `%2F`):
+Strip the scheme or `user@` prefix and the `.git` suffix, keep `<host>[:port]` and the path `<group>/<project>`. Reuse the `<base>` resolved in step 2 as the API origin. URL-encode the project path (only `/` → `%2F`):
 
 ```bash
 python3 -c 'import urllib.parse,sys; print(urllib.parse.quote(sys.argv[1], safe=""))' "<group>/<project>"
@@ -84,8 +95,8 @@ python3 -c 'import urllib.parse,sys; print(urllib.parse.quote(sys.argv[1], safe=
 
 ```bash
 TOKEN=$(cat ~/.gitlab_token 2>/dev/null || echo "$GITLAB_TOKEN")
-curl -sL -H "PRIVATE-TOKEN: $TOKEN" \
-  "http://<host>/api/v4/projects/<project-encoded>/merge_requests" \
+curl -s -H "PRIVATE-TOKEN: $TOKEN" \
+  "<base>/api/v4/projects/<project-encoded>/merge_requests" \
   -X POST \
   --data-urlencode "source_branch=<source>" \
   --data-urlencode "target_branch=<target>" \
@@ -94,7 +105,7 @@ curl -sL -H "PRIVATE-TOKEN: $TOKEN" \
   --data-urlencode "remove_source_branch=true"
 ```
 
-The `Draft: ` title prefix is what marks the MR as a draft. `--data-urlencode` is what carries newlines and markdown safely.
+The `Draft: ` title prefix is what marks the MR as a draft. `--data-urlencode` is what carries newlines and markdown safely. Run `curl` without `-L`: a `3xx` response means the base URL is wrong, and the token must not follow a redirect (see step 2).
 
 ### 7. Fallback: No/Invalid Token
 
@@ -111,14 +122,15 @@ When the token check in step 2 fails, do all of the following:
 - **Success**: the JSON response contains `web_url` → report the MR URL to the user
 - **Already exists** (`message` mentions another open merge request for the source branch): look up the open MR and update it instead of creating a duplicate:
   ```bash
-  curl -sL -H "PRIVATE-TOKEN: $TOKEN" \
-    "http://<host>/api/v4/projects/<project-encoded>/merge_requests?source_branch=<source>&state=opened"
+  curl -s -H "PRIVATE-TOKEN: $TOKEN" \
+    "<base>/api/v4/projects/<project-encoded>/merge_requests?source_branch=<source>&state=opened"
   # take .iid from the response, then refresh title/description:
-  curl -sL -H "PRIVATE-TOKEN: $TOKEN" \
-    "http://<host>/api/v4/projects/<project-encoded>/merge_requests/<iid>" \
+  curl -s -H "PRIVATE-TOKEN: $TOKEN" \
+    "<base>/api/v4/projects/<project-encoded>/merge_requests/<iid>" \
     -X PUT --data-urlencode "title=Draft: <title>" --data-urlencode "description=<markdown summary>"
   ```
 - **401 / no token**: take the fallback path (step 7)
+- **3xx**: wrong base URL — do not follow the redirect; re-resolve it per step 2
 - **Other errors**: report the `message` field verbatim
 
 ## MR Content Structure
@@ -159,3 +171,4 @@ feat(scope): brief title
 6. **API, not push options**: `git push -o merge_request.description=...` cannot contain newlines — always create/update the MR through the REST API with `--data-urlencode`
 7. **Local file only on fallback**: write `MR.md` to the repository root only when the token is missing or invalid; the API path writes nothing local
 8. **English by default**: Unless the user explicitly requests another language
+9. **Never follow redirects with the token**: run every `curl` without `-L`; derive the API base URL from the remote's scheme, and never switch protocol or host without asking
