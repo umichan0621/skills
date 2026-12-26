@@ -1,6 +1,6 @@
 ---
 name: git-release
-description: Cut a Git release end to end: resolve the next version from repo tags, write bilingual release notes from the actual diff, create and push the annotated tag, publish or edit GitLab/Gitea Releases. Trigger on 发版、发布/补发新版本、打 tag/推送 Tag、对比版本、生成更新说明、补建或编辑 Release, and on English asks like "cut a release", "write release notes", "tag and publish v1.2" — including notes-only or tag-only requests. For MR/PR descriptions use gitlab-mr instead.
+description: 'Cut a Git release end to end: resolve the next version from repo tags, write bilingual release notes from the actual diff, create and push the annotated tag, publish or edit GitLab/Gitea Releases. Trigger on 发版、发布/补发新版本、打 tag/推送 Tag、对比版本、生成更新说明、补建或编辑 Release, and on English asks like "cut a release", "write release notes", "tag and publish v1.2" — including notes-only or tag-only requests. For MR/PR descriptions use gitlab-mr instead.'
 ---
 
 # Git Release
@@ -33,7 +33,15 @@ Write English first, then a blank line, a Markdown `---` divider, another blank 
 
 ## Create the tag and Release
 
-For a full release, check the platform, credentials, project access, and existing Release **before** creating or pushing a tag. Confirm the platform using repository configuration or reliable host/API evidence; ask when a self-hosted remote is ambiguous. Honor a configured base path and use the instance's documented HTTPS API where available. Never print or paste tokens, forward credentials across redirects, or silently downgrade to HTTP. If credentials are missing or rejected, explain how to configure them and stop before publishing.
+For a full release, check the platform, credentials, project access, and existing Release **before** creating or pushing a tag. If a pre-flight check fails or cannot be completed — unreachable instance, API error, rejected credentials — do not create or push the tag; report what failed with retry steps and stop. For any Release API operation, identify GitLab or Gitea from repository configuration or reliable host/API evidence. Ask which platform to use only if it remains unclear.
+
+Use the instance's documented API and preserve its configured base path. Resolve the API URL from the selected destination remote as follows.
+
+- For `http://`, use HTTP on the same host and port without probing HTTPS or asking for protocol confirmation. HTTP transmits tokens in cleartext.
+- For `https://`, use HTTPS. If HTTPS fails, ask before switching to HTTP, including when a redirect suggests a downgrade.
+- For SSH or SCP-style remotes, use the instance's configured web/API URL if known. Otherwise try HTTPS on the web host. Ask for the API URL if it remains unclear. Never assume the SSH port is the web port or fall back to HTTP without approval.
+
+Use only credentials intended for the selected instance. Never print or paste tokens or forward credentials across redirects. If credentials are missing or rejected, explain how to configure them and stop before publishing.
 
 Create an **annotated tag with one line and no body**, for example `git tag -a 1.20.2 <commit> -m '1.20.2'`. When authorized, push only the exact tag (for example `git push origin refs/tags/1.20.2:refs/tags/1.20.2`), without force. If the push is rejected because the remote tag already exists, re-verify that tag's target and stop — never force it or delete-and-repush. Confirm the remote tag resolves to the intended commit before creating the Release.
 
