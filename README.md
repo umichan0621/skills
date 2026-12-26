@@ -60,13 +60,17 @@ harnesses share.
 
 | Skill | What it does |
 | ----- | ------------ |
+| `debug` | Find root cause before proposing or writing any fix |
+| `design` | Run a design conversation before building open-ended changes |
 | `find-skills` | Discover and install skills from the open skills ecosystem |
 | `frontend-design` | Production-grade frontend UI with distinctive design |
 | `git-commit` | Commit messages to this repo's standard |
 | `git-release` | Cut Git releases: version resolution, bilingual notes, tag push, GitLab/Gitea Release |
 | `gitlab-mr` | Draft GitLab MRs from the actual branch diff via the REST API |
 | `humanize-chinese` | Detect and rewrite AI-like Chinese text (去AI味, academic AIGC reduction, style conversion) |
+| `plan` | Write and execute task-by-task implementation plans from an approved design |
 | `skill-creator` | Create and improve skills |
+| `verify` | Require fresh verification evidence before claiming work is done, fixed, or passing |
 
 ## Develop
 

@@ -1,6 +1,6 @@
 {
   "name": "umichan-skills",
   "version": "1.0.0",
-  "description": "Personal skill collection for coding agents: find-skills, frontend-design, git-commit, git-release, gitlab-mr, humanize-chinese, skill-creator",
+  "description": "Personal skill collection for coding agents: debug, design, find-skills, frontend-design, git-commit, git-release, gitlab-mr, humanize-chinese, plan, skill-creator, verify",
   "author": { "name": "umichan0621" }
 }
